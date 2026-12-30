@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TG OSINT — جعبه‌ابزار</title>
+<style>
+:root{--bg:#0e1116;--card:#161b22;--tx:#e6edf3;--dim:#8b949e;--ac:#58a6ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.7 system-ui,Tahoma,sans-serif;padding:24px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:16px}
+#q{width:100%;padding:11px 14px;border-radius:10px;border:1px solid #30363d;background:var(--card);color:var(--tx);font:inherit;outline:none}
+#q:focus{border-color:var(--ac)}
+#chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
+.chip{padding:5px 12px;border-radius:999px;border:1px solid #30363d;background:var(--card);color:var(--dim);cursor:pointer;font-size:13px}
+.chip.on{background:var(--ac);color:#0d1117;border-color:var(--ac);font-weight:600}
+#list{display:grid;gap:10px}
+.card{background:var(--card);border:1px solid #21262d;border-radius:10px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
+.card:hover{border-color:#30363d}
+.body{flex:1;min-width:0}
+.name{font-weight:600}
+.tag{font-size:11px;color:var(--dim);border:1px solid #30363d;border-radius:6px;padding:1px 6px;margin-right:6px}
+.desc{color:var(--dim);font-size:13px;margin-top:3px}
+.url{color:var(--ac);font-size:12px;word-break:break-all;margin-top:4px;display:block;text-decoration:none}
+.cp{background:#21262d;color:var(--dim);border:1px solid #30363d;border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;font-size:12px;flex:none}
+.cp:hover{color:var(--tx);border-color:var(--ac)}
+footer{color:var(--dim);font-size:12px;margin-top:24px;line-height:1.9}
+</style>
+</head>
+<body>
+<h1>جعبه‌ابزار OSINT تلگرام</h1>
+<div class="sub" id="cnt"></div>
+<input id="q" placeholder="جستجو: نام، توضیح، دسته…">
+<div id="chips"></div>
+<div id="list"></div>
+<footer>
+لینک‌های بدون آدرس، اسم‌های شناخته‌شده‌ای هستن که آدرس قطعی‌شون ممکنه جابه‌جا بشه — با همون اسم جستجو کن.
+</footer>
+<script>
+const D=[
+{n:"Telegago",c:"search",u:"https://cse.google.com/cse?cx=006368593537057042503:efxu7xprihg",d:"Google CSE روی t.me و telegram.me، بدون اکانت"},
+{n:"TelegramDB",c:"search",u:"https://telegramdb.org",d:"کانال/گروه، resolve آیدی و یوزرنیم (نسخه وب)"},
+{n:"TGStat",c:"search",u:"https://tgstat.com",d:"آنالیتیکس کانال: رشد عضو، ریچ، citation index"},
+{n:"Telemetr.io",c:"search",u:"https://telemetr.io",d:"رتبه‌بندی کشور/دسته، رصد رویداد، API"},
+{n:"lyzem",c:"search",u:"https://lyzem.com",d:"جستجوی پست، کانال، گروه، Telegraph"},
+{n:"TGScope",c:"search",u:"",d:"کاتالوگ کانال عمومی با فیلتر موضوع/زبان/عضو"},
+{n:"tgkit",c:"search",u:"",d:"username به numeric ID، channel finder"},
+{n:"Google dork",c:"search",u:"https://www.google.com/search?q=site%3At.me+",d:"site:t.me \"keyword\" — سریع‌ترین مسیر"},
+{n:"Yandex aggregator",c:"search",u:"https://yandex.com/search/?text=site%3At.me+",d:"جستجو در ۱۷ تجمیع‌کننده آرشیو"},
+{n:"cybdetective archive",c:"search",u:"https://cybdetective.com/telegram",d:"۲۰+ لینک آرشیو وب برای هر لینک t.me"},
+{n:"tgdb.org",c:"search",u:"https://tgdb.org",d:"گروه‌هایی که کاربر دیده شده، نام‌های آرشیوی"},
+{n:"SangMata_beta_bot",c:"bot",u:"https://t.me/SangMata_beta_bot",d:"تاریخچه نام و یوزرنیم کاربر با آیدی"},
+{n:"creationdatebot",c:"bot",u:"https://t.me/creationdatebot",d:"تاریخ تقریبی ساخت اکانت"},
+{n:"usinfobot",c:"bot",u:"https://t.me/usinfobot",d:"آیدی به نام، لینک، داده آرشیوی"},
+{n:"unamer_search_bot",c:"bot",u:"https://t.me/unamer_search_bot",d:"مالکان قبلی یوزرنیم، تاریخ تغییر نام"},
+{n:"getchatlistbot",c:"bot",u:"https://t.me/getchatlistbot",d:"گروه‌هایی که کاربر عضو آن‌هاست"},
+{n:"UniversalSearchSmartBot",c:"bot",u:"https://t.me/UniversalSearchSmartBot",d:"ایمیل، نام قدیمی، آواتار، چند ربات هم‌زمان"},
+{n:"TelPulseBot",c:"bot",u:"https://t.me/TelPulseBot",d:"تحلیل پیام، گروه‌ها، تاریخ نام، گیفت، استیکر"},
+{n:"starget_bot",c:"bot",u:"https://t.me/starget_bot",d:"پروفایل روان‌شناختی AI: علایق، سن، جنسیت"},
+{n:"InvestigatorRobot",c:"bot",u:"https://t.me/InvestigatorRobot",d:"تاریخچه نام و یوزرنیم از دیتابیس خارجی"},
+{n:"TGSherlock",c:"cli",u:"",d:"pipx install tgsherlock — پنل وب محلی، مانیتور زنده، آلرت، sweeps کلیدواژه"},
+{n:"TgWitness",c:"cli",u:"",d:"اکسپورت و تأیید اعتبار آرشیو تلگرام، گزارش تغییرات"},
+{n:"Telepathy",c:"cli",u:"https://github.com/Cisc0-gif/Telepathy",d:"آرشیو چت، memberlist، top poster، نقشه پیام"},
+{n:"telegram-channel-scraper",c:"cli",u:"",d:"اسکرپ کانال عمومی بدون API key از t.me/s/<channel>"},
+{n:"Group Joiner",c:"cli",u:"",d:"عضویت خودکار در چند گروه/کانال برای رصد موضوع"},
+{n:"Phone Number Checker",c:"cli",u:"",d:"بررسی اتصال شماره به اکانت تلگرام"}
+];
+const C={search:"جستجو",bot:"ربات",cli:"ابزار خط فرمان"};
+let f="all", q="";
+const chips=document.getElementById("chips"),list=document.getElementById("list"),cnt=document.getElementById("cnt");
+["all",...Object.keys(C)].forEach(k=>{
+  const b=document.createElement("div");
+  b.className="chip"+(k=="all"?" on":"");
+  b.textContent=k=="all"?"همه":C[k];
+  b.onclick=()=>{f=k;[...chips.children].forEach(x=>x.classList.remove("on"));b.classList.add("on");draw();};
+  chips.appendChild(b);
+});
+document.getElementById("q").oninput=e=>{q=e.target.value.trim().toLowerCase();draw();};
+function draw(){
+  const rows=D.filter(x=>(f=="all"||x.c==f)&&(!q||(x.n+x.d+C[x.c]).toLowerCase().includes(q)));
+  cnt.textContent=rows.length+" ابزار از "+D.length;
+  list.innerHTML=rows.map(x=>`<div class="card">
+    <div class="body">
+      <div class="name"><span class="tag">${C[x.c]}</span>${x.n}</div>
+      <div class="desc">${x.d}</div>
+      ${x.u?`<a class="url" href="${x.u}" target="_blank" rel="noopener">${x.u}</a>`:``}
+    </div>
+    <button class="cp" data-t="${(x.n+" — "+x.d+(x.u?" — "+x.u:"")).replace(/"/g,"&quot;")}">کپی</button>
+  </div>`).join("");
+  list.querySelectorAll(".cp").forEach(b=>b.onclick=()=>{
+    navigator.clipboard.writeText(b.dataset.t);
+    b.textContent="شد";setTimeout(()=>b.textContent="کپی",900);
+  });
+}
+draw();
+</script>
+</body>
+</html>
